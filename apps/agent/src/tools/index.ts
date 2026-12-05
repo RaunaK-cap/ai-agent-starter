@@ -19,6 +19,3 @@ export const assistantTools = [calculator, currentTime, remember, recall, sendEm
 export const researcherTools = [searchKnowledge, fetchUrl, currentTime];
 
 export const writerTools = [currentTime];
-
-// Every tool, for docs and the dashboard.
-export const allTools = [calculator, currentTime, fetchUrl, searchKnowledge, remember, recall, sendEmail];
