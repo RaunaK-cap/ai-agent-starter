@@ -30,15 +30,8 @@ type ToolSpec<T extends z.ZodObject<any>> = {
   run: (input: z.infer<T>, ctx: AgentContext) => Promise<unknown> | unknown;
 };
 
-// What the dashboard's Agent page shows about each tool.
-export const toolInfo = new Map<string, { description: string; approval: "always" | "sometimes" | "never" }>();
-
 export function defineTool<T extends z.ZodObject<any>>(spec: ToolSpec<T>) {
   const approval = spec.needsApproval;
-  toolInfo.set(spec.name, {
-    description: spec.description,
-    approval: typeof approval === "function" ? "sometimes" : approval ? "always" : "never",
-  });
   return tool<any, AgentContext>({
     name: spec.name,
     description: spec.description,

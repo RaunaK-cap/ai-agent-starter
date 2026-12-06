@@ -1,100 +1,40 @@
 // Translates the SDK's stream into our simple RunEvents for the dashboard.
 //
-// The SDK streams three kinds of events:
-//   raw_model_stream_event     -> tokens as the model writes them (we forward text deltas + usage)
-//   run_item_stream_event      -> finished steps: tool called, tool output, handoff, message...
-//   agent_updated_stream_event -> the active agent changed (after a handoff)
-//
-// Sub-agents used as tools run their own stream; agents/index.ts forwards those here too.
+// While the agent runs, the SDK streams events like:
+//   raw_model_stream_event -> the model writing, token by token (we forward the text)
+//   run_item_stream_event  -> a finished step: "tool_called", "tool_output", ...
+// We keep only what the dashboard needs and ignore the rest.
 
 import type { RunStreamEvent } from "@openai/agents";
-import type { RunEvent, Usage } from "@adk/shared";
-import { EMPTY_USAGE } from "@adk/shared";
-import { costUsd, MODEL } from "../llm";
-import { isSubAgentTool } from "../agents";
+import type { RunEvent } from "@adk/shared";
 
-export class EventForwarder {
-  usage: Usage;
-  private current: string; // the agent that is speaking at the top level right now
+export function forwardEvent(agent: string, event: RunStreamEvent, emit: (event: RunEvent) => void) {
+  if (event.type === "raw_model_stream_event") {
+    const data = event.data as { type: string; delta?: string };
+    if (data.type === "output_text_delta" && data.delta) emit({ type: "agent.text", agent, delta: data.delta });
+    return;
+  }
+  if (event.type !== "run_item_stream_event") return;
 
-  constructor(
-    private emit: (event: RunEvent) => void,
-    rootAgent: string,
-    startUsage: Usage = EMPTY_USAGE,
-  ) {
-    this.current = rootAgent;
-    this.usage = { ...startUsage };
+  // The SDK's item types are very general, so we read the few fields we need loosely.
+  const item = event.item as { rawItem?: any; output?: unknown };
+  const raw = item.rawItem ?? {};
+  const callId: string = raw.callId ?? raw.id ?? "";
+  const tool: string = raw.name ?? "unknown";
+
+  if (event.name === "tool_called") {
+    emit({ type: "tool.called", agent, callId, tool, input: parseJson(raw.arguments) });
   }
 
-  // Top-level events: the speaker is whoever is active (it changes on handoff).
-  top(event: RunStreamEvent) {
-    if (event.type === "agent_updated_stream_event") {
-      const next = event.agent.name;
-      if (next !== this.current) {
-        this.emit({ type: "agent.handoff", from: this.current, to: next });
-        this.emit({ type: "agent.finished", agent: this.current });
-        this.emit({ type: "agent.started", agent: next, parent: undefined, task: `Handed over by ${this.current}` });
-        this.current = next;
-      }
-      return;
-    }
-    this.forward(this.current, event);
-  }
-
-  get currentAgent() {
-    return this.current;
-  }
-
-  // Events from any agent, top-level or nested.
-  forward(agent: string, event: RunStreamEvent) {
-    if (event.type === "raw_model_stream_event") {
-      const data = event.data as any;
-      if (data.type === "output_text_delta") this.emit({ type: "agent.text", agent, delta: data.delta });
-      if (data.type === "response_done") this.addUsage(data.response?.usage);
-      return;
-    }
-    if (event.type !== "run_item_stream_event") return;
-    const item = event.item as any;
-    const raw = item.rawItem ?? {};
-
-    if (event.name === "tool_called") {
-      const tool: string = raw.name ?? raw.type ?? "unknown";
-      if (isSubAgentTool(tool)) {
-        // Calling a sub-agent shows up as that agent starting, not as a plain tool call.
-        this.emit({ type: "agent.started", agent: tool, parent: agent, task: parseJson(raw.arguments)?.input });
-        return;
-      }
-      this.emit({ type: "tool.called", agent, callId: raw.callId ?? raw.id ?? "", tool, input: parseJson(raw.arguments) });
-    }
-
-    if (event.name === "tool_output") {
-      const tool: string = raw.name ?? item.agent?.name ?? "unknown";
-      const output = typeof item.output === "string" ? parseJson(item.output) : item.output;
-      if (isSubAgentTool(tool)) {
-        this.emit({ type: "agent.finished", agent: tool, output: String(item.output ?? "") });
-        return;
-      }
-      const ok = !(output && typeof output === "object" && "error" in output);
-      this.emit({ type: "tool.result", agent, callId: raw.callId ?? raw.id ?? "", tool, output, ok });
-    }
-  }
-
-  private addUsage(usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number }) {
-    if (!usage) return;
-    const input = usage.inputTokens ?? 0;
-    const output = usage.outputTokens ?? 0;
-    this.usage = {
-      requests: this.usage.requests + 1,
-      inputTokens: this.usage.inputTokens + input,
-      outputTokens: this.usage.outputTokens + output,
-      totalTokens: this.usage.totalTokens + (usage.totalTokens ?? input + output),
-      costUsd: this.usage.costUsd + costUsd(MODEL, input, output),
-    };
-    this.emit({ type: "usage.updated", usage: this.usage });
+  if (event.name === "tool_output") {
+    const output = parseJson(item.output);
+    // Our tools return { error } when they fail (see tools/helpers.ts).
+    const ok = !(output && typeof output === "object" && "error" in output);
+    emit({ type: "tool.result", agent, callId, tool, output, ok });
   }
 }
 
-export function parseJson(value: unknown): any {
+export function parseJson(value: unknown): unknown {
   if (typeof value !== "string") return value;
   try {
     return JSON.parse(value);

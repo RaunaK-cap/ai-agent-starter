@@ -1,139 +1,63 @@
-// Keeps every run and its events in Postgres, and pushes new events to live listeners (SSE).
+// Keeps every chat and its events IN MEMORY, and pushes new events to live listeners (SSE).
 //
-// Why save every event? So the dashboard can replay a chat after a refresh or a server restart,
-// and you can open any old run and see exactly what the agent did.
-//
-// Writes are batched: the model streams text word by word, and one INSERT per word would be slow
-// on a remote database like Neon. Events are queued and written together every ~50ms.
+// Simple on purpose: everything is lost when the server restarts.
+// (The `full-version` git branch shows the same file saving to Postgres instead.)
 
-import { and, desc, eq, gt, inArray, asc, sql as dsql } from "drizzle-orm";
-import { EMPTY_USAGE, type RunEvent, type RunStatus, type RunSummary, type StoredEvent, type Usage } from "@adk/shared";
-import { db, schema } from "../db/client";
+import type { AgentInputItem } from "@openai/agents";
+import type { RunEvent, RunStatus, RunSummary, StoredEvent } from "@adk/shared";
+
+type Run = RunSummary & {
+  events: StoredEvent[];
+  history: AgentInputItem[]; // the conversation so far, sent to the model with each new message
+};
 
 type Listener = (event: StoredEvent) => void;
 
+const runs = new Map<string, Run>();
 const listeners = new Map<string, Set<Listener>>(); // runId -> open SSE connections
-const nextSeq = new Map<string, number>(); // runId -> next event number
-const queue: { runId: string; seq: number; at: number; data: StoredEvent }[] = [];
-let flushing: Promise<void> | null = null;
 
-export async function createRun(question: string): Promise<string> {
+export function createRun(question: string): string {
   const id = crypto.randomUUID();
-  await db.insert(schema.runs).values({ id, question, status: "running", createdAt: Date.now() });
-  nextSeq.set(id, 1);
+  runs.set(id, { id, question, status: "running", createdAt: Date.now(), events: [], history: [] });
   return id;
 }
 
-// Synchronous on purpose: the event gets its number and reaches live listeners right away;
-// the database write follows in the next batch.
+// Gives the event a number and a time, saves it, and sends it to everyone watching this chat.
 export function emit(runId: string, event: RunEvent) {
-  const seq = nextSeq.get(runId) ?? 1;
-  nextSeq.set(runId, seq + 1);
-  const stored = { ...event, seq, at: Date.now() } as StoredEvent;
-
-  queue.push({ runId, seq, at: stored.at, data: stored });
-  scheduleFlush();
-
-  if (event.type === "run.status" || event.type === "run.finished") {
-    void db.update(schema.runs).set({ status: event.status }).where(eq(schema.runs.id, runId)).catch(logError);
-  }
-  if (event.type === "usage.updated") {
-    const u = event.usage;
-    void db
-      .update(schema.runs)
-      .set({ inputTokens: u.inputTokens, outputTokens: u.outputTokens, requests: u.requests, costUsd: u.costUsd })
-      .where(eq(schema.runs.id, runId))
-      .catch(logError);
-  }
-
+  const run = runs.get(runId);
+  if (!run) return;
+  const stored = { ...event, seq: run.events.length + 1, at: Date.now() } as StoredEvent;
+  run.events.push(stored);
+  if (event.type === "run.status" || event.type === "run.finished") run.status = event.status;
   for (const listener of listeners.get(runId) ?? []) listener(stored);
 }
 
-function scheduleFlush() {
-  if (flushing) return;
-  flushing = new Promise<void>((resolve) => setTimeout(resolve, 50))
-    .then(async () => {
-      while (queue.length) {
-        const batch = queue.splice(0, 500);
-        await db.insert(schema.runEvents).values(batch).onConflictDoNothing().catch(logError);
-      }
-    })
-    .finally(() => {
-      flushing = null;
-      if (queue.length) scheduleFlush();
-    });
+export function getRun(runId: string) {
+  return runs.get(runId) ?? null;
 }
 
-// Waits until everything emitted so far is in the database.
-export async function flushed() {
-  while (flushing) await flushing;
+export function getEvents(runId: string, afterSeq = 0): StoredEvent[] {
+  return runs.get(runId)?.events.filter((event) => event.seq > afterSeq) ?? [];
 }
 
-export async function getEvents(runId: string, afterSeq = 0): Promise<StoredEvent[]> {
-  await flushed();
-  const rows = await db
-    .select({ data: schema.runEvents.data })
-    .from(schema.runEvents)
-    .where(and(eq(schema.runEvents.runId, runId), gt(schema.runEvents.seq, afterSeq)))
-    .orderBy(asc(schema.runEvents.seq));
-  return rows.map((row) => row.data as StoredEvent);
+export function listRuns(): RunSummary[] {
+  return [...runs.values()]
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map(({ id, question, status, createdAt }) => ({ id, question, status, createdAt }));
 }
 
-export async function getRun(runId: string): Promise<RunSummary | null> {
-  const [row] = await db.select().from(schema.runs).where(eq(schema.runs.id, runId));
-  return row ? toSummary(row) : null;
+export function deleteRun(runId: string) {
+  runs.delete(runId);
 }
 
-export async function listRuns(limit = 50): Promise<RunSummary[]> {
-  const rows = await db.select().from(schema.runs).orderBy(desc(schema.runs.createdAt)).limit(limit);
-  return rows.map(toSummary);
+export function saveHistory(runId: string, history: AgentInputItem[]) {
+  const run = runs.get(runId);
+  if (run) run.history = history;
 }
 
-export async function deleteRun(runId: string) {
-  await db.delete(schema.runs).where(eq(schema.runs.id, runId));
-  await db.delete(schema.sessionItems).where(eq(schema.sessionItems.sessionId, runId));
-}
-
-// After a restart, continue numbering from the last saved event.
-export async function loadSeq(runId: string) {
-  if (nextSeq.has(runId)) return;
-  const [row] = await db
-    .select({ max: dsql<number>`coalesce(max(${schema.runEvents.seq}), 0)` })
-    .from(schema.runEvents)
-    .where(eq(schema.runEvents.runId, runId));
-  nextSeq.set(runId, Number(row?.max ?? 0) + 1);
-}
-
-// Runs that were mid-flight when the server stopped can never finish: mark them failed.
-export async function failInterruptedRuns() {
-  const stuck = await db
-    .select({ id: schema.runs.id })
-    .from(schema.runs)
-    .where(inArray(schema.runs.status, ["running", "waiting_approval"]));
-  for (const { id } of stuck) {
-    await loadSeq(id);
-    emit(id, { type: "run.finished", status: "failed", error: "The server restarted while this run was working." });
-  }
-}
-
+// Returns an "unsubscribe" function to call when the browser disconnects.
 export function subscribe(runId: string, listener: Listener): () => void {
   if (!listeners.has(runId)) listeners.set(runId, new Set());
   listeners.get(runId)!.add(listener);
   return () => listeners.get(runId)?.delete(listener);
-}
-
-function toSummary(row: typeof schema.runs.$inferSelect): RunSummary {
-  const usage: Usage = {
-    ...EMPTY_USAGE,
-    requests: row.requests,
-    inputTokens: row.inputTokens,
-    outputTokens: row.outputTokens,
-    totalTokens: row.inputTokens + row.outputTokens,
-    costUsd: row.costUsd,
-  };
-  return { id: row.id, question: row.question, status: row.status as RunStatus, createdAt: row.createdAt, usage };
-}
-
-function logError(error: unknown) {
-  console.error("[store]", error);
 }

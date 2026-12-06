@@ -1,38 +1,17 @@
 // All settings come from environment variables (the root .env file).
 // zod checks them at startup, so a missing or wrong value fails loudly here
-// instead of as a strange error in the middle of a run.
+// instead of as a strange error in the middle of a chat.
 
 import { z } from "zod";
 
 const schema = z.object({
   PORT: z.coerce.number().default(4000),
-  DATABASE_URL: z.string().min(1, "DATABASE_URL is required (Docker: bun run db:up, or paste a Neon URL)"),
-
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_MODEL: z.string().default("gpt-5-mini"),
-  // Cheaper model for side jobs: guardrail checks, eval judging.
+  // Cheaper model for side jobs, like the input guardrail check.
   OPENAI_SMALL_MODEL: z.string().default("gpt-5-nano"),
-  OPENAI_EMBEDDING_MODEL: z.string().default("text-embedding-3-small"),
-
-  // Also send traces to platform.openai.com/traces (besides our own database).
-  OPENAI_TRACING: z
-    .enum(["true", "false"])
-    .default("true")
-    .transform((value) => value === "true"),
-
-  // Optional OpenTelemetry export (Jaeger, Langfuse, Grafana Tempo, Phoenix...).
-  OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(), // e.g. http://localhost:4318
-  OTEL_EXPORTER_OTLP_HEADERS: z.string().optional(), // e.g. "Authorization=Basic abc,x-team=1"
-  OTEL_SERVICE_NAME: z.string().default("adk-agent"),
-
-  // Optional MCP servers, as JSON. See src/mcp/servers.ts.
-  MCP_SERVERS: z.string().optional(),
-
-  // Max agent turns (model calls) per message, a safety net against loops.
-  MAX_TURNS: z.coerce.number().default(30),
-
-  // Where the dashboard runs, for CORS.
-  WEB_ORIGIN: z.string().default("*"),
+  // Max agent steps (model calls) per message, a safety net against loops.
+  MAX_TURNS: z.coerce.number().default(20),
 });
 
 const parsed = schema.safeParse(process.env);

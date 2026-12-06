@@ -7,23 +7,15 @@ import { useEffect, useState } from "react";
 import { Loader2, Pause } from "lucide-react";
 import { humanize } from "@/lib/format";
 import type { Activity } from "@/lib/run-view";
-import { agentMeta, isAgentName } from "./agent-meta";
+import { agentMeta } from "./agent-meta";
 
 // Tool names in plain English for the status line. Add yours; anything missing is humanized.
 const doing: Record<string, string> = {
   calculator: "doing the maths",
   get_current_time: "checking the time",
   fetch_url: "reading a web page",
-  search_knowledge: "searching the knowledge base",
-  remember: "saving to memory",
-  recall: "reading memory",
   send_email: "sending the email",
 };
-
-function describe(tool: string) {
-  if (isAgentName(tool)) return `asking the ${agentMeta(tool).label.toLowerCase()}`;
-  return doing[tool] ?? humanize(tool).toLowerCase();
-}
 
 export function WorkingBar({ activity, waiting }: { activity?: Activity; waiting: boolean }) {
   const now = useNow(!waiting && Boolean(activity));
@@ -37,13 +29,14 @@ export function WorkingBar({ activity, waiting }: { activity?: Activity; waiting
   }
   if (!activity) return null;
 
-  const meta = agentMeta(activity.agent);
   const seconds = Math.max(0, Math.floor((now - activity.since) / 1000));
   return (
     <p className="ml-9 flex items-center gap-2 text-[11.5px] text-muted-foreground" aria-live="polite">
       <Loader2 className="size-3 animate-spin text-live" />
-      <span className="font-medium text-foreground">{meta.label}</span>
-      <span className="truncate">{activity.tool ? `· ${describe(activity.tool)}…` : "is thinking…"}</span>
+      <span className="font-medium text-foreground">{agentMeta(activity.agent).label}</span>
+      <span className="truncate">
+        {activity.tool ? `· ${doing[activity.tool] ?? humanize(activity.tool).toLowerCase()}…` : "is thinking…"}
+      </span>
       <span className="ml-auto tabular">{seconds}s</span>
     </p>
   );

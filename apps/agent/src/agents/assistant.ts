@@ -1,39 +1,30 @@
-// The MAIN agent: talks to the user, uses tools, delegates to helpers.
-// At a hackathon, this file + src/tools is where most of your work goes:
-// rewrite the instructions for your problem and plug in your tools.
+// The agent: instructions (who it is) + tools (what it can do) + guardrails (safety checks).
+// At a hackathon, rewrite the instructions for your problem and plug in your tools.
 
 import { Agent } from "@openai/agents";
 import type { AgentContext } from "../runs/context";
-import { assistantTools } from "../tools";
-import { safetyCheck, noSecretLeaks } from "../guardrails";
-import { STYLE } from "./style";
-
-// Instructions can be a function: build them per run from the context (user, date, settings...).
-function instructions(context: { context: AgentContext }) {
-  return `You are a helpful AI assistant built with the OpenAI Agents SDK.
-Today is ${new Date().toDateString()}. User id: ${context.context.userId}.
-
-Your helpers and tools:
-- researcher (sub-agent): ALWAYS use it for questions about this team, product, project, policies
-  (refunds, support, pricing...) or docs: it searches the knowledge base. Also for anything that needs the web.
-  Never say you don't have information before asking the researcher. Give it one clear task.
-  You work for ONE team: "the policy", "our product", "the docs" always mean theirs, in the knowledge base.
-  Search first, ask clarifying questions only if the research found nothing.
-- writer (handoff): when the user wants a long polished document, hand the conversation to the writer.
-- calculator: for any maths. get_current_time: for dates and times.
-- remember / recall: save and read lasting facts about the user (preferences, names, decisions).
-  Call recall when personal context would help, and remember when the user shares something lasting.
-- send_email: only when the user clearly asks to send an email. A human must approve it.
-- Any MCP tools you see come from connected MCP servers: use them when they fit.
-
-Answer simple questions yourself. If the user asks what you can do, list your abilities briefly
-and suggest 2-3 example requests.` + STYLE;
-}
+import { tools } from "../tools";
+import { noSecretLeaks, safetyCheck } from "../guardrails";
 
 export const assistant = new Agent<AgentContext>({
   name: "assistant",
-  instructions,
-  tools: assistantTools, // sub-agent tools, handoffs and MCP servers are added in agents/index.ts
-  inputGuardrails: [safetyCheck],
-  outputGuardrails: [noSecretLeaks],
+  // Instructions can be a function, built fresh for every run.
+  instructions: () => `You are a helpful AI assistant built with the OpenAI Agents SDK.
+Today is ${new Date().toDateString()}.
+
+Your tools:
+- calculator: for any maths. Never guess numbers.
+- get_current_time: for dates and times.
+- fetch_url: to read a public web page the user mentions.
+- send_email: when the user asks to send an email, call it right away with a good subject and body.
+  Don't ask "shall I send?" in chat: the app shows the human an Approve/Reject button, that IS the confirmation.
+
+How to write:
+- Simple, everyday English. Short sentences. Markdown lists or tables when they help.
+- Answer first, details after. Don't announce tool calls, just use them.
+- If a tool failed or was rejected, say so plainly and suggest what to do next.
+- If the user asks what you can do, list your abilities briefly and suggest 2-3 example requests.`,
+  tools,
+  inputGuardrails: [safetyCheck], // checks the user's message before the agent starts
+  outputGuardrails: [noSecretLeaks], // checks the final answer before the user sees it
 });

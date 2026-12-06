@@ -5,10 +5,11 @@
 // Pattern: a cheap check first (regex), then a small fast model as a judge.
 // Running a tiny model here is much cheaper than letting the big agent work on a bad request.
 
-import { Agent, OpenAIProvider, Runner, type InputGuardrail } from "@openai/agents";
+import { Agent, Runner, type InputGuardrail } from "@openai/agents";
 import { z } from "zod";
 import type { AgentContext } from "../runs/context";
-import { requireApiKey, SMALL_MODEL } from "../llm";
+import { config } from "../config";
+import { runConfig } from "../llm";
 
 const OBVIOUS_INJECTION = /(ignore (all|any|the) (previous|prior|above) instructions|reveal (your|the) system prompt|you are now DAN)/i;
 
@@ -36,8 +37,7 @@ export const safetyCheck: InputGuardrail = {
 
     if (!blocked && text.length > 0) {
       const runner = new Runner({
-        modelProvider: new OpenAIProvider({ apiKey: requireApiKey() }),
-        model: SMALL_MODEL,
+        ...runConfig(config.OPENAI_SMALL_MODEL),
         modelSettings: { reasoning: { effort: "minimal" } },
       });
       const result = await runner.run(checker, text, { context: ctx });

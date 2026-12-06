@@ -5,20 +5,20 @@ import { Check, PanelRight, X } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/status-badge";
 import { sendMessage } from "@/lib/api";
-import { humanize, tokens, usd } from "@/lib/format";
+import { humanize } from "@/lib/format";
 import { useRunStream, type StreamState } from "@/lib/use-run-stream";
 import type { ThreadItem } from "@/lib/run-view";
 import { cn } from "@/lib/utils";
 import { AgentTurnItem } from "./agent-turn";
 import { ApprovalCard } from "./approval-card";
-import { ErrorCard, GuardrailCard, HandoffLine, RetrievalCard, SummaryCard, UserMessage } from "./cards";
+import { ErrorCard, GuardrailCard, SummaryCard, UserMessage } from "./cards";
 import { ChatInput } from "./chat-input";
-import { Inspector } from "./inspector";
+import { LogView } from "./log-view";
 import { WorkingBar } from "./working-bar";
 
 export function ChatScreen({ id }: { id: string }) {
   const { view, state, events } = useRunStream(id);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [logsOpen, setLogsOpen] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const busy = view.status === "running" || view.status === "waiting_approval";
   const scroll = useAutoScroll(id);
@@ -27,9 +27,9 @@ export function ChatScreen({ id }: { id: string }) {
   useEffect(() => setSentAt(undefined), [events.length]);
   const activity = view.activity ?? (sentAt ? { agent: "assistant", since: sentAt } : undefined);
 
-  function toggleInspector() {
+  function toggleLogs() {
     // Wide screens: show/hide the column. Smaller screens: open it as a slide-over.
-    if (window.matchMedia("(min-width: 1280px)").matches) setInspectorOpen(!inspectorOpen);
+    if (window.matchMedia("(min-width: 1280px)").matches) setLogsOpen(!logsOpen);
     else setSheetOpen(true);
   }
 
@@ -41,9 +41,9 @@ export function ChatScreen({ id }: { id: string }) {
           <StatusBadge status={view.status} className="hidden sm:inline-flex" />
           <StreamDot state={state} />
           <button
-            onClick={toggleInspector}
+            onClick={toggleLogs}
             className="grid size-7 place-items-center rounded-[5px] text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label="Toggle inspector"
+            aria-label="Toggle event log"
           >
             <PanelRight className="size-4" />
           </button>
@@ -63,7 +63,7 @@ export function ChatScreen({ id }: { id: string }) {
             <ChatInput
               disabled={busy}
               placeholder={busy ? "The agent is working…" : "Ask a follow-up. The agent remembers this chat."}
-              hint={`${view.toolCount} tool calls · ${tokens(view.usage.totalTokens)} tokens · ${usd(view.usage.costUsd)} · ↵ send`}
+              hint={`${view.toolCount} tool calls · ↵ send`}
               onSend={(text) => {
                 setSentAt(Date.now());
                 scroll.follow();
@@ -74,15 +74,18 @@ export function ChatScreen({ id }: { id: string }) {
         </div>
       </div>
 
-      {inspectorOpen && (
-        <aside className="hidden w-[380px] shrink-0 border-l bg-card/40 xl:block">
-          <Inspector view={view} events={events} />
+      {/* Right panel: the raw events the backend streamed (great for learning and debugging). */}
+      {logsOpen && (
+        <aside className="hidden w-[380px] shrink-0 flex-col border-l bg-card/40 xl:flex">
+          <LogsHeader count={events.length} />
+          <LogView events={events} />
         </aside>
       )}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="right" className="w-[min(380px,100vw)] p-0">
-          <SheetTitle className="sr-only">Inspector</SheetTitle>
-          <Inspector view={view} events={events} />
+          <SheetTitle className="sr-only">Event log</SheetTitle>
+          <LogsHeader count={events.length} />
+          <LogView events={events} />
         </SheetContent>
       </Sheet>
     </div>
@@ -98,12 +101,8 @@ function ThreadRow({ item, runId, live }: { item: ThreadItem; runId: string; liv
     case "approval":
       if (item.approval.approved === undefined) return <ApprovalCard runId={runId} approval={item.approval} />;
       return <ResolvedApproval tool={item.approval.tool} approved={item.approval.approved} />;
-    case "handoff":
-      return <HandoffLine from={item.from} to={item.to} />;
     case "guardrail":
       return <GuardrailCard guardrail={item.guardrail} />;
-    case "retrieval":
-      return <RetrievalCard retrieval={item.retrieval} />;
     case "summary":
       return <SummaryCard text={item.text} />;
     case "error":
@@ -118,6 +117,14 @@ function ResolvedApproval({ tool, approved }: { tool: string; approved: boolean 
       {approved ? <Check className="size-3" /> : <X className="size-3" />}
       You {approved ? "approved" : "rejected"} {humanize(tool).toLowerCase()}
     </p>
+  );
+}
+
+function LogsHeader({ count }: { count: number }) {
+  return (
+    <div className="flex h-11 shrink-0 items-center border-b px-4 text-[11px] tracking-[0.12em] uppercase">
+      Event log <span className="ml-1.5 text-muted-foreground tabular">{count}</span>
+    </div>
   );
 }
 

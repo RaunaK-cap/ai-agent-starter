@@ -3,18 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Activity, Bot, FlaskConical, Menu, Plus, X } from "lucide-react";
+import { Menu, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { timeAgo, usd } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import { useRuns } from "@/lib/use-runs";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-
-const links = [
-  { href: "/traces", label: "Traces", icon: Activity },
-  { href: "/evals", label: "Evals", icon: FlaskConical },
-  { href: "/agent", label: "Agent setup", icon: Bot },
-];
 
 // Desktop: a fixed column on the left. Mobile: a slim top bar with a menu that opens the same sidebar.
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -121,26 +115,12 @@ function SidebarContent({ onNavigate, closeButton }: { onNavigate?: () => void; 
               />
               <span className="min-w-0 flex-1">
                 <span className={cn("block truncate text-[12px]", !active && "text-ink-2")}>{run.question}</span>
-                <span className="text-[10.5px] text-muted-foreground tabular">
-                  {timeAgo(run.createdAt)}
-                  {run.usage.costUsd > 0 && ` · ${usd(run.usage.costUsd)}`}
-                </span>
+                <span className="text-[10.5px] text-muted-foreground tabular">{timeAgo(run.createdAt)}</span>
               </span>
             </Link>
           );
         })}
       </nav>
-
-      <div className="border-t pt-3 pb-2">
-        <SidebarLabel>Observe</SidebarLabel>
-        <nav className="px-2">
-          {links.map(({ href, label, icon: Icon }) => (
-            <NavLink key={href} href={href} active={pathname.startsWith(href)}>
-              <Icon className="size-3.5" /> {label}
-            </NavLink>
-          ))}
-        </nav>
-      </div>
 
       <div className="flex items-center justify-between border-t px-4 py-2">
         <span className="text-[10.5px] text-muted-foreground">OpenAI Agents SDK</span>
@@ -156,19 +136,5 @@ function SidebarLabel({ children }: { children: React.ReactNode }) {
       <span className="size-1 bg-foreground" />
       {children}
     </p>
-  );
-}
-
-function NavLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "flex h-7 items-center gap-2 rounded-[5px] px-2 text-[12px] text-ink-2 transition-colors hover:bg-muted hover:text-foreground",
-        active && "bg-muted text-foreground",
-      )}
-    >
-      {children}
-    </Link>
   );
 }

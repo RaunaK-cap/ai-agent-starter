@@ -1,9 +1,8 @@
 // The cards that appear in the chat thread besides agent turns.
 
-import { ArrowRightLeft, BookOpen, ShieldAlert, Sparkles, TriangleAlert } from "lucide-react";
+import { ShieldAlert, Sparkles, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Guardrail, Retrieval } from "@/lib/run-view";
-import { agentMeta } from "./agent-meta";
+import type { Guardrail } from "@/lib/run-view";
 import { Markdown } from "./markdown";
 
 function CardShell({
@@ -41,37 +40,6 @@ export function UserMessage({ text }: { text: string }) {
   );
 }
 
-// What the knowledge search found, with match scores: shows RAG actually working.
-export function RetrievalCard({ retrieval }: { retrieval: Retrieval }) {
-  return (
-    <CardShell
-      label="Knowledge search"
-      icon={<BookOpen className="size-3 text-chart-2" />}
-      aside={`${retrieval.hits.length} passage${retrieval.hits.length === 1 ? "" : "s"}`}
-    >
-      <p className="mb-2 text-[11.5px] text-muted-foreground">“{retrieval.query}”</p>
-      {retrieval.hits.length === 0 ? (
-        <p className="hatch border p-2 text-[11px] text-muted-foreground">No matches. Is the knowledge base ingested?</p>
-      ) : (
-        <ul className="space-y-2">
-          {retrieval.hits.map((hit, index) => (
-            <li key={index} className="space-y-1">
-              <div className="flex items-center gap-2 text-[11px]">
-                <span className="truncate">{hit.source}</span>
-                <div className="ml-auto h-1 w-16 bg-muted">
-                  <div className="h-full bg-chart-2" style={{ width: `${Math.max(0, Math.min(1, hit.score)) * 100}%` }} />
-                </div>
-                <span className="w-9 text-right text-muted-foreground tabular">{hit.score.toFixed(2)}</span>
-              </div>
-              <p className="line-clamp-2 text-[11px] text-muted-foreground">{hit.text}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </CardShell>
-  );
-}
-
 export function GuardrailCard({ guardrail }: { guardrail: Guardrail }) {
   return (
     <CardShell
@@ -82,15 +50,6 @@ export function GuardrailCard({ guardrail }: { guardrail: Guardrail }) {
     >
       <p className="text-[12px]">{guardrail.message}</p>
     </CardShell>
-  );
-}
-
-export function HandoffLine({ from, to }: { from: string; to: string }) {
-  return (
-    <p className="ml-9 flex items-center gap-2 text-[11px] text-muted-foreground">
-      <ArrowRightLeft className="size-3 text-chart-5" />
-      {agentMeta(from).label} handed the conversation to <span className="text-foreground">{agentMeta(to).label}</span>
-    </p>
   );
 }
 
