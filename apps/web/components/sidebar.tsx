@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, Plus, X } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen, Plus, X } from "lucide-react";
 import { getHealth } from "@/lib/api";
 import { appConfig } from "@/lib/app-config";
 import { cn } from "@/lib/utils";
@@ -14,15 +14,32 @@ import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/com
 
 // Desktop: a fixed column on the left. Mobile: a slim top bar with a menu that opens the same sidebar.
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const [collapsed, setCollapsed] = useState(false);
+
   return (
-    <div className="flex h-dvh overflow-hidden">
-      <aside className="hidden w-60 shrink-0 border-r bg-card/50 md:flex">
-        <SidebarContent />
+    <div className="flex h-dvh overflow-hidden bg-card/50">
+      <aside className={cn("hidden shrink-0 md:flex", collapsed ? "w-12 flex-col items-center gap-2 pt-3" : "w-60")}>
+        {collapsed ? (
+          <>
+            <button aria-label="Open sidebar" title="Open sidebar" onClick={() => setCollapsed(false)} className="grid size-8 place-items-center rounded-md hover:bg-muted">
+              <PanelLeftOpen className="size-4" />
+            </button>
+            <Link href="/" aria-label="New chat" title="New chat" className="grid size-8 place-items-center rounded-md hover:bg-muted">
+              <Plus className="size-4" />
+            </Link>
+          </>
+        ) : (
+          <SidebarContent closeButton={
+            <button aria-label="Close sidebar" title="Close sidebar" onClick={() => setCollapsed(true)} className="grid size-8 place-items-center rounded-md hover:bg-muted">
+              <PanelLeftClose className="size-4" />
+            </button>
+          } />
+        )}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileBar />
-        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</main>
+        <main className="m-1.5 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-2xl border bg-background md:m-2 md:ml-0">{children}</main>
       </div>
     </div>
   );
@@ -91,6 +108,10 @@ function SidebarContent({ onNavigate, closeButton }: { onNavigate?: () => void; 
         {closeButton}
       </div>
 
+      <div className="flex items-center justify-between px-3 pt-2">
+        <span className="pl-1 text-[10px] tracking-widest text-muted-foreground uppercase">Theme</span>
+        <ThemeToggle />
+      </div>
       <div className="p-3">
         <Link
           href="/"
@@ -131,7 +152,6 @@ function SidebarContent({ onNavigate, closeButton }: { onNavigate?: () => void; 
 
       <div className="flex items-center justify-between border-t px-4 py-2">
         <span className="text-[10.5px] text-muted-foreground">{model}</span>
-        <ThemeToggle />
       </div>
     </div>
   );

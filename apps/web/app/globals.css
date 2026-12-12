@@ -2,15 +2,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, .garden *));
 
 @theme inline {
   --color-brand: var(--brand);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-geist-sans), system-ui, sans-serif;
   --color-ink-2: var(--ink-2);
   --color-line-2: var(--line-2);
   --color-live: var(--live);
@@ -93,7 +93,7 @@
   --sidebar-ring: #8a877f;
 }
 
-.dark {
+.dark, .garden {
   /* Warm near-black: the same palette with the lights turned off. */
   --background: #121211;
   --foreground: #ecebe6;
@@ -206,3 +206,69 @@
 .md th, .md td { border: 1px solid var(--border); padding: 0.3em 0.6em; text-align: left; }
 .md th { font-weight: 500; background: var(--muted); }
 .md hr { border-color: var(--border); }
+
+/* Garden Dark keeps the original saved theme name. */
+.garden {
+  color-scheme: dark !important;
+  --background: #091c1c;
+  --foreground: #f6f7ee;
+  --card: #102927;
+  --popover: #102927;
+  --border: #29433f;
+  --line-2: #42635b;
+  --muted: #1f3935;
+  --muted-foreground: #afc8c1;
+  --ink-2: #d3e5de;
+  --primary: #f5cf83;
+  --primary-foreground: #10201c;
+  --ring: #88d5bf;
+  --live: #77e0ba;
+  --warn: #ffd790;
+}
+
+/* The artwork stays the same when switching between light and dark controls. */
+.garden-light {
+  color-scheme: light !important;
+  --background: #f6faf9;
+  --foreground: #102724;
+  --card: #fff;
+  --popover: #fff;
+  --border: #d4e1df;
+  --line-2: #b4cac6;
+  --muted: #e4efed;
+  --muted-foreground: #516966;
+  --ink-2: #304e49;
+  --primary: #154e47;
+  --primary-foreground: #fff;
+  --ring: #37786e;
+  --live: #14735b;
+  --warn: #965614;
+}
+
+:is(.garden, .garden-light) .chat-backdrop {
+  background:
+    linear-gradient(transparent 55%, rgb(16 62 134 / 32%)),
+    linear-gradient(rgb(2 15 24 / 36%), rgb(2 15 24 / 44%)),
+    url("/garden.png") center / cover no-repeat;
+}
+
+:is(.garden, .garden-light) .chat-backdrop > canvas {
+  display: none;
+}
+
+:is(.garden, .garden-light) .chat-backdrop > header {
+  background: var(--background);
+}
+
+:is(.garden, .garden-light) .chat-welcome h1 {
+  color: white;
+  text-shadow: 0 1px 4px #001316, 0 2px 16px #001316;
+}
+
+:is(.garden, .garden-light) .chat-thread > :not(.user-message) {
+  background: color-mix(in srgb, var(--card) 93%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}

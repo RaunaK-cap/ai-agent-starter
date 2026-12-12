@@ -58,11 +58,11 @@ export function ChatInput({
         }}
         placeholder={rotating ? undefined : placeholder}
         aria-label="Message"
-        className={`max-h-48 ${rotating ? "min-h-28 sm:min-h-24" : "min-h-20"} resize-none border-0 bg-transparent px-3.5 pt-3 pb-10 text-[13px] shadow-none focus-visible:ring-0 md:text-[13px] dark:bg-transparent`}
+        className={`max-h-48 ${rotating ? "min-h-28 sm:min-h-24" : "min-h-20"} resize-none border-0 bg-transparent px-3.5 pt-3 pb-10 text-[12px] shadow-none focus-visible:ring-0 md:text-[12px] dark:bg-transparent`}
       />
       {rotating && !text && <RotatingPlaceholder lines={placeholder} />}
       <div className="absolute right-2 bottom-2 left-3.5 flex items-center justify-between gap-2">
-        <span className="truncate text-[10.5px] text-muted-foreground">{hint ?? "↵ send · ⇧↵ new line"}</span>
+        <span className="truncate text-[10px] text-muted-foreground">{hint ?? "↵ send · ⇧↵ new line"}</span>
         <Button type="submit" size="icon-sm" disabled={!text.trim() || sending || disabled} aria-label="Send">
           <ArrowUp />
         </Button>

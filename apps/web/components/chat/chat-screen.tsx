@@ -36,7 +36,7 @@ export function ChatScreen({ id }: { id: string }) {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="chat-backdrop flex min-w-0 flex-1 flex-col">
         <header className="flex h-11 shrink-0 items-center gap-3 border-b px-4">
           <h1 className="min-w-0 flex-1 truncate text-[12.5px] font-medium">{view.question || "Loading…"}</h1>
           <StatusBadge status={view.status} className="hidden sm:inline-flex" />
@@ -57,7 +57,7 @@ export function ChatScreen({ id }: { id: string }) {
         </header>
 
         <div ref={scroll.ref} className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-3xl space-y-5 px-4 py-6">
+          <div className="chat-thread mx-auto max-w-3xl space-y-5 px-4 py-6">
             {view.items.map((item) => (
               <ThreadRow key={item.id} item={item} runId={id} live={busy} />
             ))}

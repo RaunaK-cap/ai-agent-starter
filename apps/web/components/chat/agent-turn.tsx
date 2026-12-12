@@ -16,8 +16,8 @@ export function AgentTurnItem({ turn, live }: { turn: AgentTurn; live: boolean }
     <div className="flex gap-3">
       <span
         className={cn(
-          "mt-0.5 grid size-6 shrink-0 place-items-center rounded-[5px] border bg-card",
-          live && !turn.finished && "border-live/60 text-live",
+          "grid size-5 shrink-0 place-items-center",
+          live && !turn.finished && "text-live",
         )}
       >
         <Icon className="size-3.5" />
@@ -26,7 +26,7 @@ export function AgentTurnItem({ turn, live }: { turn: AgentTurn; live: boolean }
       <div className="min-w-0 flex-1 space-y-2">
         {!turn.continued && (
           <div className="flex items-baseline gap-2">
-            <span className="text-[12.5px] font-medium">{meta.label}</span>
+            <span className="text-xs font-medium">{meta.label}</span>
             <span className="text-[11px] text-muted-foreground">{meta.role}</span>
             <span className="ml-auto text-[10.5px] text-muted-foreground tabular">{clock(turn.at)}</span>
           </div>

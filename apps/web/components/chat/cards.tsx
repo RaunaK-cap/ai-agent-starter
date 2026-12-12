@@ -32,8 +32,8 @@ function CardShell({
 
 export function UserMessage({ text }: { text: string }) {
   return (
-    <div className="flex justify-end">
-      <p className="max-w-[85%] rounded-[8px] border border-line-2 bg-card px-3.5 py-2 text-[13px] whitespace-pre-wrap shadow-[0_8px_24px_-18px_rgb(0_0_0/0.4)]">
+    <div className="user-message flex justify-end">
+      <p className="max-w-[85%] rounded-[8px] border border-line-2 bg-card px-3.5 py-2 text-[12px] whitespace-pre-wrap shadow-[0_8px_24px_-18px_rgb(0_0_0/0.4)]">
         {text}
       </p>
     </div>

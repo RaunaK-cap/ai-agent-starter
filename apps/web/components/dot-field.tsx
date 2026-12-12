@@ -68,7 +68,7 @@ export function DotField({ className = "" }: { className?: string }) {
 
     function loop(time: number) {
       frame = requestAnimationFrame(loop);
-      if (time - last < 1000 / FPS) return;
+      if (!canvas.width || time - last < 1000 / FPS) return;
       last = time;
       draw(time);
     }
