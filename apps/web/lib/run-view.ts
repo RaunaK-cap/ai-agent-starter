@@ -27,7 +27,7 @@ export type AgentTurn = {
   breakNext?: boolean; // a tool ran since the last text: start the next text on a new paragraph
 };
 
-export type Approval = { approvalId: string; agent: string; tool: string; input: unknown; approved?: boolean; at: number };
+export type Approval = { approvalId: string; agent: string; tool: string; input: unknown; approved?: boolean; cancelled?: boolean; at: number };
 export type Guardrail = { guardrail: string; stage: string; message: string; at: number };
 
 export type ThreadItem =
@@ -87,6 +87,16 @@ export function buildRunView(events: StoredEvent[]): RunView {
 
       case "run.finished":
         view.status = event.status;
+        for (const approval of approvals.values()) {
+          if (approval.approved === undefined) approval.cancelled = true;
+        }
+        for (const call of calls.values()) {
+          if (call.ok === undefined) {
+            call.ok = false;
+            call.output = event.status === "stopped" ? "Stopped" : "No result";
+            call.doneAt = event.at;
+          }
+        }
         // The answer is usually already on screen as streamed text: don't repeat it.
         if (event.summary && !alreadyShown(view.items, event.summary)) {
           view.items.push({ kind: "summary", id, text: event.summary, at: event.at });

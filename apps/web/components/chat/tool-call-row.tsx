@@ -4,6 +4,7 @@ import { Check, ChevronRight, Loader2, X } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { duration } from "@/lib/format";
 import type { ToolCall } from "@/lib/run-view";
+import { ResultBody } from "./tool-result";
 import { JsonBlock } from "./json-block";
 
 export function ToolCallRow({ call }: { call: ToolCall }) {
@@ -32,7 +33,7 @@ export function ToolCallRow({ call }: { call: ToolCall }) {
           {!running && (
             <div>
               <p className="mb-1 text-[10px] tracking-[0.12em] text-muted-foreground uppercase">Output</p>
-              <JsonBlock value={call.output} />
+              <ResultBody call={call} />
             </div>
           )}
         </div>

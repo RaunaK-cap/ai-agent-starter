@@ -4,6 +4,7 @@
 //
 // Pattern: a cheap check first (regex), then a small fast model as a judge.
 // Running a tiny model here is much cheaper than letting the big agent work on a bad request.
+// In mock mode there is no real model, so only the regex runs.
 
 import { Agent, Runner, type InputGuardrail } from "@openai/agents";
 import { z } from "zod";
@@ -35,10 +36,10 @@ export const safetyCheck: InputGuardrail = {
     let blocked = OBVIOUS_INJECTION.test(text);
     let reason = blocked ? "Looks like a prompt injection." : "";
 
-    if (!blocked && text.length > 0) {
+    if (!blocked && text.length > 0 && !config.MOCK) {
       const runner = new Runner({
         ...runConfig(config.OPENAI_SMALL_MODEL),
-        modelSettings: { reasoning: { effort: "minimal" } },
+        modelSettings: { reasoning: { effort: "none" } },
       });
       const result = await runner.run(checker, text, { context: ctx });
       blocked = result.finalOutput?.blocked ?? false;

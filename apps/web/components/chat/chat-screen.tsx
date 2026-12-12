@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Check, PanelRight, X } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/status-badge";
-import { sendMessage } from "@/lib/api";
+import { toast } from "sonner";
+import { retryRun, stopRun, sendMessage } from "@/lib/api";
 import { humanize } from "@/lib/format";
 import { useRunStream, type StreamState } from "@/lib/use-run-stream";
 import type { ThreadItem } from "@/lib/run-view";
@@ -40,6 +41,12 @@ export function ChatScreen({ id }: { id: string }) {
           <h1 className="min-w-0 flex-1 truncate text-[12.5px] font-medium">{view.question || "Loading…"}</h1>
           <StatusBadge status={view.status} className="hidden sm:inline-flex" />
           <StreamDot state={state} />
+          {busy && view.question && (
+            <button className="rounded border px-2 py-1 text-xs hover:bg-muted" onClick={() => stopRun(id).catch(error => toast.error(error.message))}>Stop</button>
+          )}
+          {(view.status === "stopped" || view.status === "failed") && (
+            <button className="rounded border px-2 py-1 text-xs hover:bg-muted" onClick={() => retryRun(id).catch(error => toast.error(error.message))}>Retry</button>
+          )}
           <button
             onClick={toggleLogs}
             className="grid size-7 place-items-center rounded-[5px] text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -99,6 +106,7 @@ function ThreadRow({ item, runId, live }: { item: ThreadItem; runId: string; liv
     case "agent":
       return <AgentTurnItem turn={item.turn} live={live} />;
     case "approval":
+      if (item.approval.cancelled) return <p className="ml-9 text-xs text-muted-foreground">Approval cancelled</p>;
       if (item.approval.approved === undefined) return <ApprovalCard runId={runId} approval={item.approval} />;
       return <ResolvedApproval tool={item.approval.tool} approved={item.approval.approved} />;
     case "guardrail":

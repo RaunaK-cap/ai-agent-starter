@@ -5,7 +5,7 @@ const styles: Record<string, { label: string; dot: string }> = {
   waiting_approval: { label: "Needs approval", dot: "bg-warn animate-pulse" },
   done: { label: "Done", dot: "bg-live" },
   failed: { label: "Failed", dot: "bg-destructive" },
-  cancelled: { label: "Cancelled", dot: "bg-muted-foreground" },
+  stopped: { label: "Stopped", dot: "bg-muted-foreground" },
 };
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {

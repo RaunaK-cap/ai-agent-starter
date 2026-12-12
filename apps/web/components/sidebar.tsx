@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, Plus, X } from "lucide-react";
+import { getHealth } from "@/lib/api";
+import { appConfig } from "@/lib/app-config";
 import { cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/format";
 import { useRuns } from "@/lib/use-runs";
@@ -67,7 +69,7 @@ function Logo() {
         <circle cx="10.5" cy="8" r="1.4" fill="var(--background)" />
         <path d="M5.5 8h5" stroke="var(--background)" strokeWidth="1.1" />
       </svg>
-      agent kit
+      {appConfig.name.toLowerCase()}
     </Link>
   );
 }
@@ -76,6 +78,11 @@ function Logo() {
 function SidebarContent({ onNavigate, closeButton }: { onNavigate?: () => void; closeButton?: React.ReactNode }) {
   const pathname = usePathname();
   const { runs, error } = useRuns();
+  const [model, setModel] = useState("OpenAI Agents SDK");
+
+  useEffect(() => {
+    getHealth().then(info => setModel(info.mock ? "Mock mode" : info.model)).catch(() => {});
+  }, []);
 
   return (
     <div className="flex h-full w-full flex-col" onClick={(event) => (event.target as HTMLElement).closest("a") && onNavigate?.()}>
@@ -123,7 +130,7 @@ function SidebarContent({ onNavigate, closeButton }: { onNavigate?: () => void; 
       </nav>
 
       <div className="flex items-center justify-between border-t px-4 py-2">
-        <span className="text-[10.5px] text-muted-foreground">OpenAI Agents SDK</span>
+        <span className="text-[10.5px] text-muted-foreground">{model}</span>
         <ThemeToggle />
       </div>
     </div>

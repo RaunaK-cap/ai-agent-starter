@@ -39,6 +39,9 @@ export function ApprovalCard({ runId, approval }: { runId: string; approval: App
         with:
       </p>
       <JsonBlock value={approval.input} />
+      {["send_email", "create_issue"].includes(approval.tool) && (
+        <p className="mt-2 text-xs text-muted-foreground">Simulation only. Nothing will be sent or published.</p>
+      )}
       <div className="mt-3 flex justify-end gap-2">
         <Button variant="outline" size="sm" disabled={sending} onClick={() => answer(false)}>
           Reject

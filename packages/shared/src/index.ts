@@ -3,7 +3,8 @@
 // The dashboard replays them in order to draw the chat.
 // Change an event here and TypeScript shows you every place on BOTH sides that needs updating.
 
-export type RunStatus = "running" | "waiting_approval" | "done" | "failed";
+// "stopped" = you pressed Stop. "failed" = something went wrong (you can Retry both).
+export type RunStatus = "running" | "waiting_approval" | "done" | "failed" | "stopped";
 
 export type RunEvent =
   // run lifecycle
@@ -38,3 +39,7 @@ export type RunSummary = {
   status: RunStatus;
   createdAt: number;
 };
+
+// GET /health: what the backend is running right now.
+// mock = true means no real AI: scripted replies and sample data (see MOCK_MODE in .env).
+export type Health = { ok: true; model: string; mock: boolean; example: string | null };

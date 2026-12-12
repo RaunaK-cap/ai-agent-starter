@@ -1,7 +1,11 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
+  "globalDependencies": [".env", "app.config.ts", "examples/**"],
+  "globalEnv": ["EXAMPLE", "AGENT_URL", "NEXT_PUBLIC_AGENT_URL"],
+  "globalPassThroughEnv": ["MOCK_MODE", "OPENAI_API_KEY", "OPENAI_MODEL", "OPENAI_SMALL_MODEL", "MAX_TURNS", "PORT"],
   "tasks": {
+    "start": { "cache": false, "persistent": true },
     "dev": { "cache": false, "persistent": true },
     "build": { "dependsOn": ["^build"], "outputs": [".next/**", "!.next/cache/**"] },
     "typecheck": { "dependsOn": ["^typecheck"] }

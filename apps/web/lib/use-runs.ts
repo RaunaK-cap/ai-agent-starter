@@ -2,11 +2,13 @@
 
 // The list of chats for the sidebar. Refreshes every few seconds so statuses stay current.
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { RunSummary } from "@adk/shared";
 import { listRuns } from "./api";
 
 export function useRuns() {
+  const pathname = usePathname();
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +31,7 @@ export function useRuns() {
       alive = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [pathname]);
 
   return { runs, error };
 }

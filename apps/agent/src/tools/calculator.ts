@@ -1,7 +1,6 @@
 // The simplest possible tool. LLMs are bad at exact maths, so give them a calculator.
 
-import { z } from "zod";
-import { defineTool } from "./helpers";
+import { defineTool, z } from "./helpers";
 
 export const calculator = defineTool({
   name: "calculator",
@@ -14,6 +13,15 @@ export const calculator = defineTool({
     if (!/^[\d\s+\-*/%().^]+$/.test(expression)) throw new Error("Only numbers and + - * / % ( ) ^ are allowed");
     const result = Function(`"use strict"; return (${expression.replaceAll("^", "**")})`)();
     if (typeof result !== "number" || !Number.isFinite(result)) throw new Error("Not a valid expression");
-    return { expression, result };
+    return { expression, result: Math.round(result * 1e10) / 1e10 };
+  },
+  // Mock mode: "18% GST on 12,499" -> 12499 * 18 / 100. The real calculator still runs.
+  mock: {
+    when: /\d\s*(%|[+*/^-]\s*\d|percent)/i,
+    input: (message) => {
+      const percent = message.match(/(\d+(?:\.\d+)?)\s*%\D*([\d,]+(?:\.\d+)?)/);
+      if (percent) return { expression: `${percent[2].replaceAll(",", "")} * ${percent[1]} / 100` };
+      return { expression: message.match(/[\d(][\d\s+\-*/%().^]*[\d)]/)?.[0] ?? "2 + 2" };
+    },
   },
 });

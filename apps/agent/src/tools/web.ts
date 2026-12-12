@@ -1,8 +1,7 @@
 // Read a web page. Shows a tool INPUT guardrail: blockPrivateUrls stops the model from
 // fetching localhost or internal IPs (an attack called SSRF) before the tool even runs.
 
-import { z } from "zod";
-import { defineTool } from "./helpers";
+import { defineTool, z } from "./helpers";
 import { blockPrivateUrls, redactSecretsInOutput } from "../guardrails/tool";
 
 const MAX_CHARS = 8000; // keep tool results small: every character costs tokens
@@ -15,15 +14,17 @@ export const fetchUrl = defineTool({
   }),
   inputGuardrails: [blockPrivateUrls],
   outputGuardrails: [redactSecretsInOutput],
-  run: async ({ url }) => {
-    const response = await fetch(url, {
-      headers: { "User-Agent": "adk-agent/1.0" },
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  run: async ({ url }, { signal }) => {
+    const response = await fetch(url, { headers: { "User-Agent": "adk-agent/1.0" }, signal });
+    if (!response.ok) throw new Error(`The page answered HTTP ${response.status}`);
     const html = await response.text();
     const text = htmlToText(html);
     return { url, title: html.match(/<title[^>]*>([^<]*)/i)?.[1]?.trim(), text: text.slice(0, MAX_CHARS), truncated: text.length > MAX_CHARS };
+  },
+  mock: {
+    when: /https?:\/\//i,
+    input: (message) => ({ url: message.match(/https?:\/\/\S+/i)![0] }),
+    output: ({ url }) => ({ url, title: "Sample page", text: "This is sample text standing in for the real page in mock mode.", truncated: false }),
   },
 });
 
