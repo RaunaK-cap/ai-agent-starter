@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *, .garden *));
+@custom-variant dark (&:is(.dark *, .garden *, .shark-dark *));
+@custom-variant shark (&:is(.shark *, .shark-dark *));
 
 @theme inline {
   --color-brand: var(--brand);
@@ -93,7 +94,7 @@
   --sidebar-ring: #8a877f;
 }
 
-.dark, .garden {
+.dark, .garden, .shark-dark {
   /* Warm near-black: the same palette with the lights turned off. */
   --background: #121211;
   --foreground: #ecebe6;
@@ -283,5 +284,132 @@
   backdrop-filter: blur(8px);
   border: 1px solid var(--border);
   border-radius: 12px;
+  padding: 12px;
+}
+
+/* Shark: white paper, thin type and ASCII sharks (components/shark-field.tsx). */
+html.shark {
+  color-scheme: light !important;
+  --background: #fdfdfd;
+  --foreground: #0d0d0d;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #1a1a1a;
+  --primary-foreground: #fff;
+  --secondary: #f0f0f0;
+  --muted: #f0f0f0;
+  --muted-foreground: #8b8b8b;
+  --accent: #f0f0f0;
+  --border: #e6e6e6;
+  --input: #d6d6d6;
+  --ring: #9a9a9a;
+  --ink-2: #4c4c4c;
+  --line-2: #d6d6d6;
+  --sidebar: #fdfdfd;
+  --shark-lines: rgb(0 0 0 / 2.8%);
+  --shark-dash: #3c3c3c;
+  --shark-glyph: rgb(255 255 255 / 72%);
+  --shark-haze: 212 212 208;
+  --shark-pink: rgb(255 205 200 / 11%);
+  --shark-green: rgb(205 255 205 / 9%);
+  --composer-bg: rgb(238 239 235 / 42%);
+  --composer-line: rgb(0 0 0 / 11%);
+  --frost: rgb(255 255 255 / 78%);
+}
+
+/* Shark Dark: the same page at night. The canvas also flips light and dark tiles. */
+html.shark-dark {
+  color-scheme: dark !important;
+  --background: #0a0a0b;
+  --foreground: #f1f1ef;
+  --card: #111112;
+  --popover: #141415;
+  --primary: #f1f1ef;
+  --primary-foreground: #0a0a0b;
+  --secondary: #1c1c1e;
+  --muted: #1c1c1e;
+  --muted-foreground: #929296;
+  --accent: #1c1c1e;
+  --border: #242427;
+  --input: #38383c;
+  --ring: #7c7c82;
+  --ink-2: #c4c4c6;
+  --line-2: #343438;
+  --sidebar: #0a0a0b;
+  --shark-lines: rgb(255 255 255 / 3%);
+  --shark-dash: #b4b4b8;
+  --shark-glyph: rgb(8 8 10 / 72%);
+  --shark-haze: 34 34 37;
+  --shark-pink: rgb(255 120 110 / 5%);
+  --shark-green: rgb(110 255 170 / 4%);
+  --composer-bg: rgb(28 28 31 / 48%);
+  --composer-line: rgb(255 255 255 / 13%);
+  --frost: rgb(17 17 18 / 80%);
+}
+
+html.shark, html.shark-dark { --font-geist-sans: var(--font-manrope); }
+
+.shark-field { display: none; }
+:is(.shark, .shark-dark) .shark-field { display: block; }
+
+:is(.shark, .shark-dark) .chat-backdrop { isolation: isolate; }
+:is(.shark, .shark-dark) .chat-backdrop > canvas { display: none; }
+
+/* The soft haze over the middle of the sharks, with a hint of pink and green below. */
+.shark-veil {
+  background:
+    radial-gradient(18% 14% at 58% 69%, var(--shark-pink), transparent),
+    radial-gradient(9% 14% at 80% 68%, var(--shark-green), transparent),
+    radial-gradient(
+      41% 31% at 50% 49%,
+      rgb(var(--shark-haze) / 55%),
+      rgb(var(--shark-haze) / 53%) 25%,
+      rgb(var(--shark-haze) / 47%) 40%,
+      rgb(var(--shark-haze) / 35%) 55%,
+      rgb(var(--shark-haze) / 21%) 70%,
+      rgb(var(--shark-haze) / 6%) 90%,
+      transparent
+    );
+}
+
+/* Sizes follow the page, so the text keeps its place on top of the sharks. */
+:is(.shark, .shark-dark) .chat-backdrop:has(> .chat-welcome) { container-type: size; padding: 0; }
+:is(.shark, .shark-dark) .chat-welcome { max-width: clamp(min(36rem, 100cqw - 40px), 64cqw, 56rem); }
+:is(.shark, .shark-dark) .chat-welcome h1 {
+  margin-bottom: 0.38em;
+  font-size: clamp(1.9rem, min(5.7cqh, 10cqw), 4rem);
+  font-weight: 200;
+  line-height: 1.2;
+  letter-spacing: -0.028em;
+  white-space: nowrap;
+}
+
+:is(.shark, .shark-dark) .composer {
+  border-color: var(--composer-line);
+  border-radius: 11px;
+  background: var(--composer-bg);
+  box-shadow: none;
+  backdrop-filter: blur(5px);
+}
+:is(.shark, .shark-dark) .composer:focus-within { border-color: color-mix(in srgb, var(--foreground) 24%, transparent); }
+:is(.shark, .shark-dark) .composer textarea { min-height: 96px; padding: 15px 17px 46px; }
+:is(.shark, .shark-dark) .composer [type="submit"] {
+  width: 33px;
+  height: 33px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  color: var(--ink-2);
+  opacity: 1;
+}
+:is(.shark, .shark-dark) .composer [type="submit"]:not(:disabled) { background: var(--primary); color: var(--primary-foreground); }
+
+/* In a chat the sharks stay, but quieter, and answers sit on frosted cards. */
+:is(.shark, .shark-dark) .chat-backdrop > header { background: color-mix(in srgb, var(--background) 80%, transparent); backdrop-filter: blur(8px); }
+:is(.shark, .shark-dark) .chat-backdrop:has(> header) .shark-field { opacity: 0.45; }
+:is(.shark, .shark-dark) .chat-thread > :not(.user-message) {
+  background: var(--frost);
+  backdrop-filter: blur(9px);
+  border: 1px solid var(--border);
+  border-radius: 11px;
   padding: 12px;
 }

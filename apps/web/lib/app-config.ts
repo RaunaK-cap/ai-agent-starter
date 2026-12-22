@@ -9,3 +9,6 @@ import { appConfig as productivity } from "../../../examples/productivity/app.co
 const examples = { travel, github, productivity };
 
 export const appConfig = examples[process.env.EXAMPLE as keyof typeof examples] ?? starter;
+
+// The Shark theme has its own big line on the new-chat page.
+export const sharkGreeting = "what’s on your mind?";

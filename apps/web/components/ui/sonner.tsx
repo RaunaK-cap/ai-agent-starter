@@ -9,7 +9,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
   return (
     <Sonner
-      theme={theme === "garden" ? "dark" : theme as ToasterProps["theme"]}
+      theme={theme === "garden" || theme === "shark-dark" ? "dark" : theme === "shark" ? "light" : theme as ToasterProps["theme"]}
       className="toaster group"
       icons={{
         success: (

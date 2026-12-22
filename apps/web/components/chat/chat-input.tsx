@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { ComposerTools } from "./composer-tools";
 import { RotatingPlaceholder, type PlaceholderLine } from "./rotating-placeholder";
 
 // The message box at the bottom of a chat (and on the new-chat page).
@@ -40,7 +41,7 @@ export function ChatInput({
 
   return (
     <form
-      className="relative rounded-[8px] border border-line-2 bg-card shadow-[0_18px_40px_-28px_rgb(0_0_0/0.35)] focus-within:border-foreground/40"
+      className="composer relative rounded-[8px] border border-line-2 bg-card shadow-[0_18px_40px_-28px_rgb(0_0_0/0.35)] focus-within:border-foreground/40"
       onSubmit={(event) => {
         event.preventDefault();
         send();
@@ -62,9 +63,19 @@ export function ChatInput({
       />
       {rotating && !text && <RotatingPlaceholder lines={placeholder} />}
       <div className="absolute right-2 bottom-2 left-3.5 flex items-center justify-between gap-2">
-        <span className="truncate text-[10px] text-muted-foreground">{hint ?? "↵ send · ⇧↵ new line"}</span>
+        <ComposerTools
+          disabled={disabled}
+          onAdd={(added) => setText((current) => (current ? `${current.trimEnd()} ${added}` : added))}
+          className="hidden shark:flex"
+        />
+        <span className="truncate text-[10px] text-muted-foreground shark:hidden">{hint ?? "↵ send · ⇧↵ new line"}</span>
+        <span className="ml-auto hidden gap-6 pr-1 font-mono text-[10px] whitespace-nowrap text-muted-foreground/80 sm:shark:flex">
+          <span>↵ send</span>
+          <span>⇧↵ newline</span>
+        </span>
         <Button type="submit" size="icon-sm" disabled={!text.trim() || sending || disabled} aria-label="Send">
-          <ArrowUp />
+          <ArrowUp className="shark:hidden" />
+          <ArrowUpRight className="hidden shark:block" strokeWidth={1.5} />
         </Button>
       </div>
     </form>

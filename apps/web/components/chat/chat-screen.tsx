@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, PanelRight, X } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SharkField } from "@/components/shark-field";
 import { StatusBadge } from "@/components/status-badge";
 import { toast } from "sonner";
 import { retryRun, stopRun, sendMessage } from "@/lib/api";
@@ -36,7 +37,8 @@ export function ChatScreen({ id }: { id: string }) {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div className="chat-backdrop flex min-w-0 flex-1 flex-col">
+      <div className="chat-backdrop relative flex min-w-0 flex-1 flex-col">
+        <SharkField className="-z-10" />
         <header className="flex h-11 shrink-0 items-center gap-3 border-b px-4">
           <h1 className="min-w-0 flex-1 truncate text-[12.5px] font-medium">{view.question || "Loading…"}</h1>
           <StatusBadge status={view.status} className="hidden sm:inline-flex" />
